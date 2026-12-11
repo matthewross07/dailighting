@@ -1,56 +1,71 @@
 /*
  * Dailight: draws a river for a piece of work and names its type.
  *
- * A piece of work is four stages in workflow order: ideas, code, figures, words.
+ * A piece of work is five stages: ideas, research, code, visuals, words.
+ * Ideas, research and words are the main stem: every piece has them.
+ * Code and visuals are tributaries: they are drawn only when the piece has them.
  * Each stage has a role for the AI, 0 to 4, or null if the work has no such stage:
  *   0 unseen · 1 advised · 2 edited · 3 co-made · 4 made
  *
  * Markup:
- *   <div data-river="0,4,4,0"></div>            compact river
- *   <div data-river="0,4,4,0" data-full></div>  river with labels
- *   <span data-type="0,4,4,0"></span>           the type name, e.g. "Its code, my words"
- *   <div data-legend></div>                     the depth legend
- *   <div data-typology></div>                   one card per type
- *   <div data-time="2520,360,540,4300"></div>   time ring: seconds writing, prompting, Claude working, editor open
- * Use "n" for a stage the work does not have: data-river="0,n,n,1".
+ *   <div data-river="0,4,4,4,0"></div>            the small mark
+ *   <div data-river="0,4,4,4,0" data-full></div>  the river with labels
+ *   <span data-type="0,4,4,4,0"></span>           the type name, e.g. "Its code, my words"
+ *   <div data-legend></div>                       the depth legend
+ *   <div data-typology></div>                     one card per type
+ *   <div data-time="2520,360,540,4300"></div>     time ring: seconds writing, prompting, Claude working, editor open
+ *   <div data-tokens="48,160099,1045836,30157,3.98" data-model="Claude Fable 5.2"></div>
+ *                                                 tokens: new in, cache writes, cache reads, out, list-price dollars
+ * Use "n" for a stage the work does not have: data-river="0,0,n,n,1".
+ * Four values are read as the earlier order (ideas, code, figures, words), with research not recorded.
  */
 (function () {
   var NS = 'http://www.w3.org/2000/svg';
   var DEPTH = ['#f0e6c0', '#bfe0cf', '#7cc4d1', '#3d93c4', '#1f4f9c'];
   var BANK = '#a8a18a', INK = '#1d1d1b', MUTED = '#66655f', RULE = '#dcd8cc', PAPER = '#fbfaf6';
-  var STAGES = ['Ideas', 'Code', 'Figures', 'Words'];
+  var STAGES = ['Ideas', 'Research', 'Code', 'Visuals', 'Words'];
+  var MAIN = [0, 1, 4], TRIBS = [2, 3];
   var ROLES = ['unseen', 'advised', 'edited', 'co-made', 'made'];
   var ROLE_NOTES = ['never saw it', 'commented', 'changed a draft', 'back and forth', 'made it'];
   var SANS = '-apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif';
 
-  var W = 1080, H = 340, X0 = 70, X1 = 790, MID = 160;
-  var BOUNDS = [0, 215, 405, 595, W];      // where one reach hands over to the next
-  var CENTERS = [135, 310, 500, 692];      // label positions for the four reaches
+  var W = 1080, H = 384, X0 = 70, X1 = 790, MID = 160;
+  var BOUNDS = [0, 300, 552, W];           // where one reach of the main stem hands over to the next
+  var CENTERS = [185, 350, 672];           // label positions for ideas, research, words
   var REPORT_X = 890;
-  var FAN = [-33, -11, 11, 33];            // delta channels, top to bottom: ideas, code, figures, words
+  // Tributaries: a source, two control points, and the x where each meets the main stem.
+  var TRIB = {
+    2: { p: [[286, 22], [352, 26], [384, 112]], join: 412, label: [274, 24] },      // code, from the north bank
+    3: { p: [[470, 302], [528, 298], [546, 204]], join: 566, label: [458, 300] }    // visuals, from the south bank
+  };
   var uid = 0;
 
   // ---- The typology. First rule that matches wins. ----
   var TYPES = [
-    { name: 'All mine', eg: [0, 0, 0, 0], rule: 'No model saw any of it.' },
-    { name: 'My words, its ear', eg: [0, null, null, 1], rule: 'AI read it and commented. Every change was made by hand.' },
-    { name: 'My words, its scissors', eg: [0, null, null, 2], rule: 'AI cut and tightened a draft that was already written.' },
-    { name: 'Its code, my words', eg: [0, 4, 4, 0], rule: 'AI built the code and figures. The telling stayed human.' },
-    { name: 'My code, its words', eg: [0, 0, 1, 4], rule: 'The analysis was done by hand. AI wrote it up.' },
-    { name: 'My idea, its build', eg: [0, 4, 4, 3], rule: 'The question is human. Most of what follows is AI.' },
-    { name: 'Our idea, its build', eg: [3, 4, 4, 4], rule: 'AI was in the room when the idea took shape, then built it.' },
-    { name: 'All its', eg: [4, 4, 4, 4], rule: 'AI from the first spring to the sea. A human pressed go and signed it.' },
-    { name: 'Mixed water', eg: [1, 3, 0, 2], rule: 'Fits none of the above, until it earns a name.' }
+    { name: 'All mine', eg: [0, 0, null, null, 0], rule: 'No model saw any of it.' },
+    { name: 'My words, its ear', eg: [0, 0, null, null, 1], rule: 'AI read it and commented. Every change was made by hand.' },
+    { name: 'My words, its scissors', eg: [0, 0, null, null, 2], rule: 'AI cut and tightened a draft that was already written.' },
+    { name: 'Its code, my words', eg: [0, 0, 4, 4, 0], rule: 'AI built the code and visuals. The telling stayed human.' },
+    { name: 'My code, its words', eg: [0, 0, 0, 1, 4], rule: 'The analysis was done by hand. AI wrote it up.' },
+    { name: 'My idea, its build', eg: [0, 4, 4, 4, 3], rule: 'The question is human. Most of what follows is AI.' },
+    { name: 'Our idea, its build', eg: [3, 4, 4, 4, 4], rule: 'AI was in the room when the idea took shape, then built it.' },
+    { name: 'All its', eg: [4, 4, 4, 4, 4], rule: 'AI from the first spring to the sea. A human pressed go and signed it.' },
+    { name: 'Mixed water', eg: [1, 2, 3, 0, 2], rule: 'Fits none of the above, until it earns a name.' }
   ];
 
+  // Rivers written before research existed have four values: ideas, code, figures, words.
+  function norm(v) { v = v || []; return v.length === 4 ? [v[0], null, v[1], v[2], v[3]] : [0, 1, 2, 3, 4].map(function (i) { return v[i] == null ? null : v[i]; }); }
+
+  // These rules were written for four stages. Research counts toward "all mine" and "all its"; it has no rules of its own yet.
   function classify(v) {
+    v = norm(v);
     var present = v.filter(function (x) { return x != null; });
     if (!present.length) return 'Not declared';
     var max = Math.max.apply(null, present), min = Math.min.apply(null, present);
-    var making = [v[1], v[2]].filter(function (x) { return x != null; });
+    var making = [v[2], v[3]].filter(function (x) { return x != null; });
     var makeMax = making.length ? Math.max.apply(null, making) : -1;
     var makeMin = making.length ? Math.min.apply(null, making) : -1;
-    var ideas = v[0] == null ? 0 : v[0], words = v[3] == null ? -1 : v[3];
+    var ideas = v[0] == null ? 0 : v[0], words = v[4] == null ? -1 : v[4];
 
     if (max === 0) return 'All mine';
     if (min === 4) return 'All its';
@@ -84,17 +99,40 @@
   function polar(r, deg) { var a = deg * Math.PI / 180; return [X1 + r * Math.cos(a), MID + r * Math.sin(a)]; }
   function P(p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
   function roleOf(x) { return x == null ? 'not in this piece' : ROLES[x]; }
+  function shown(v) { return [0, 1, 2, 3, 4].filter(function (i) { return MAIN.indexOf(i) >= 0 || v[i] != null; }); }
   function describe(v) {
-    return classify(v) + '. ' + v.map(function (x, i) { return STAGES[i] + ': ' + roleOf(x); }).join('. ') + '.';
+    v = norm(v);
+    return classify(v) + '. ' + shown(v).map(function (i) { return STAGES[i] + ': ' + roleOf(v[i]); }).join('. ') + '.';
+  }
+  // A band of water along a line of points, as wide as wd(k) at point k.
+  function ribbon(pts, wd) {
+    var top = [], bot = [];
+    pts.forEach(function (p, k) {
+      var a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
+      var dx = b[0] - a[0], dy = b[1] - a[1], n = Math.sqrt(dx * dx + dy * dy) || 1, hw = wd(k) / 2;
+      top.push((p[0] + dy / n * hw).toFixed(1) + ' ' + (p[1] - dx / n * hw).toFixed(1));
+      bot.push((p[0] - dy / n * hw).toFixed(1) + ' ' + (p[1] + dx / n * hw).toFixed(1));
+    });
+    return 'M' + top.join(' L') + ' L' + bot.reverse().join(' L') + ' Z';
+  }
+  function tribPath(i) {
+    var t = TRIB[i], a = t.p[0], b = t.p[1], c = t.p[2], d = [t.join, cy(t.join)], pts = [], N = 26;
+    for (var k = 0; k <= N; k++) {
+      var u = k / N, m = 1 - u;
+      pts.push([m * m * m * a[0] + 3 * m * m * u * b[0] + 3 * m * u * u * c[0] + u * u * u * d[0],
+                m * m * m * a[1] + 3 * m * m * u * b[1] + 3 * m * u * u * c[1] + u * u * u * d[1]]);
+    }
+    return ribbon(pts, function (k) { return 5.5 + 11 * Math.pow(k / N, 0.8); });
   }
 
   function river(v, full) {
+    v = norm(v);
     var id = 'dl' + (uid++);
-    var s = el('svg', { viewBox: full ? '0 0 ' + W + ' ' + H : '0 14 1000 284', role: 'img', 'aria-label': describe(v) });
+    var s = el('svg', { viewBox: full ? '0 0 ' + W + ' ' + H : '0 6 1000 318', role: 'img', 'aria-label': describe(v) });
     el('title', {}, s).textContent = describe(v);
     var defs = el('defs', {}, s);
 
-    // Dry gravel bed for a stage the work does not have.
+    // Dry gravel bed for a main-stem stage the work does not have.
     var pat = el('pattern', { id: id + 'd', width: 7, height: 7, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(28)' }, defs);
     el('rect', { width: 7, height: 7, fill: PAPER }, pat);
     el('circle', { cx: 2, cy: 2, r: 0.9, fill: BANK }, pat);
@@ -102,15 +140,15 @@
     var dry = 'url(#' + id + 'd)';
     function paint(x) { return x == null ? dry : DEPTH[x]; }
 
-    // Water colour along the trunk: one colour per reach, blended where they meet.
+    // Water colour along the main stem: one colour per reach, blended where they meet.
     var g = el('linearGradient', { id: id, gradientUnits: 'userSpaceOnUse', x1: 0, y1: 0, x2: W, y2: 0 }, defs);
     function stop(x, lv) { el('stop', { offset: x / W, 'stop-color': lv == null ? PAPER : DEPTH[lv] }, g); }
-    stop(0, v[0]);
-    for (var i = 1; i < 4; i++) { stop(BOUNDS[i] - 16, v[i - 1]); stop(BOUNDS[i] + 16, v[i]); }
-    stop(W, v[3]);
+    stop(0, v[MAIN[0]]);
+    for (var i = 1; i < 3; i++) { stop(BOUNDS[i] - 16, v[MAIN[i - 1]]); stop(BOUNDS[i] + 16, v[MAIN[i]]); }
+    stop(W, v[MAIN[2]]);
     var trunk = 'url(#' + id + ')';
 
-    // The delta plain: the finished report, where the four streams come apart again.
+    // The delta plain: the finished report, where the streams come apart again.
     var c0 = polar(196, -46), c1 = polar(196, 46);
     el('path', { d: 'M' + (X1 - 10) + ' ' + MID + ' L' + P(c0) + ' A196 196 0 0 1 ' + P(c1) + ' Z', fill: '#f3efe3' }, s);
     el('path', { d: 'M' + P(c0) + ' A196 196 0 0 1 ' + P(c1), fill: 'none', stroke: BANK, 'stroke-width': 1, 'stroke-dasharray': '2 5', opacity: 0.7 }, s);
@@ -126,57 +164,67 @@
     [[14, 38, 46, 52, 3.5], [5, 98, 40, 104, 4.5], [26, 142, 54, 120, 3.5]].forEach(function (h) {
       strokes.push({ d: 'M' + h[0] + ' ' + h[1] + ' Q' + h[2] + ' ' + h[3] + ' ' + (X0 + 4) + ' ' + sy.toFixed(1), w: h[4], paint: paint(v[0]) });
     });
-    // Four delta channels, one per stage, each splitting once before the coast.
-    FAN.forEach(function (a, k) {
-      var cm = [X1 + 58, MID + 24 * Math.sin(a * Math.PI / 180)];
-      strokes.push({ d: 'M' + (X1 - 8) + ' ' + MID + ' Q' + P(cm) + ' ' + P(polar(112, a)), w: 14, paint: paint(v[k]) });
-      [-6.5, 6.5].forEach(function (dv) {
-        strokes.push({ d: 'M' + P(polar(104, a)) + ' Q' + P(polar(146, a)) + ' ' + P(polar(184, a + dv)), w: 7.5, paint: paint(v[k]) });
+    // Delta channels, one per stage the piece has, each splitting once before the coast.
+    var chan = shown(v), n = chan.length, spread = n >= 5 ? 36 : n === 4 ? 33 : 25;
+    var fan = chan.map(function (_, k) { return -spread + 2 * spread * k / (n - 1); });
+    var cw = n >= 5 ? 11.5 : 14, fork = n >= 5 ? 5 : 6.5;
+    fan.forEach(function (a, k) {
+      var cm = [X1 + 58, MID + 24 * Math.sin(a * Math.PI / 180)], ink = paint(v[chan[k]]);
+      strokes.push({ d: 'M' + (X1 - 8) + ' ' + MID + ' Q' + P(cm) + ' ' + P(polar(112, a)), w: cw, paint: ink });
+      [-fork, fork].forEach(function (dv) {
+        strokes.push({ d: 'M' + P(polar(104, a)) + ' Q' + P(polar(146, a)) + ' ' + P(polar(184, a + dv)), w: cw * 0.54, paint: ink });
       });
     });
 
-    var top = [], bot = [];
-    for (var x = X0; x <= X1; x += 3) {
-      var dy = (cy(x + 1) - cy(x - 1)) / 2, n = Math.sqrt(1 + dy * dy), hw = ww(x) / 2, y = cy(x);
-      top.push((x + dy / n * hw).toFixed(1) + ' ' + (y - hw / n).toFixed(1));
-      bot.push((x - dy / n * hw).toFixed(1) + ' ' + (y + hw / n).toFixed(1));
-    }
-    var stem = 'M' + top.join(' L') + ' L' + bot.reverse().join(' L') + ' Z';
+    var line = [];
+    for (var x = X0; x <= X1; x += 3) line.push([x, cy(x)]);
+    var stem = ribbon(line, function (k) { return ww(line[k][0]); });
     var clip = el('clipPath', { id: id + 'c' }, defs);
     el('path', { d: stem }, clip);
+    var tribs = TRIBS.filter(function (i) { return v[i] != null; }).map(function (i) { return { i: i, d: tribPath(i) }; });
 
     strokes.forEach(function (p) { el('path', { d: p.d, fill: 'none', stroke: BANK, 'stroke-width': p.w + 2, 'stroke-linecap': 'round' }, s); });
+    tribs.forEach(function (t) { el('path', { d: t.d, fill: BANK, stroke: BANK, 'stroke-width': 2, 'stroke-linejoin': 'round' }, s); });
     el('path', { d: stem, fill: BANK, stroke: BANK, 'stroke-width': 2, 'stroke-linejoin': 'round' }, s);
     el('circle', { cx: X1 - 2, cy: MID, r: ww(X1) / 2 + 0.5, fill: BANK }, s);
     strokes.forEach(function (p) { el('path', { d: p.d, fill: 'none', stroke: p.paint, 'stroke-width': p.w, 'stroke-linecap': 'round' }, s); });
+    tribs.forEach(function (t) {
+      var w = el('path', { d: t.d, fill: DEPTH[v[t.i]] }, s);
+      el('title', {}, w).textContent = STAGES[t.i] + ': ' + roleOf(v[t.i]);
+    });
     el('path', { d: stem, fill: trunk }, s);
-    for (var q = 0; q < 4; q++) {
-      if (v[q] == null) el('rect', { x: BOUNDS[q], y: 0, width: BOUNDS[q + 1] - BOUNDS[q], height: H, fill: dry, 'clip-path': 'url(#' + id + 'c)' }, s);
+    for (var q = 0; q < 3; q++) {
+      if (v[MAIN[q]] == null) el('rect', { x: BOUNDS[q], y: 0, width: BOUNDS[q + 1] - BOUNDS[q], height: H, fill: dry, 'clip-path': 'url(#' + id + 'c)' }, s);
     }
-    // The apex, where the trunk breaks into the delta.
-    el('circle', { cx: X1 - 2, cy: MID, r: ww(X1) / 2 - 0.5, fill: v[3] == null ? dry : DEPTH[v[3]] }, s);
+    // The apex, where the main stem breaks into the delta.
+    el('circle', { cx: X1 - 2, cy: MID, r: ww(X1) / 2 - 0.5, fill: paint(v[4]) }, s);
 
     function label(x, y, text, size, bold, anchor) {
       var t = el('text', { x: x, y: y, 'text-anchor': anchor || 'middle', 'font-size': size, 'font-family': SANS, fill: bold ? INK : MUTED }, s);
       if (bold) { t.setAttribute('font-weight', 600); t.setAttribute('letter-spacing', 1.3); }
       t.textContent = text;
     }
-    for (var j = 0; j < 4; j++) {
+    for (var j = 0; j < 3; j++) {
+      var st = MAIN[j];
       if (full) {
         var cx = CENTERS[j];
-        el('path', { d: 'M' + cx + ' ' + (cy(cx) + ww(cx) / 2 + 9) + ' V286', stroke: MUTED, 'stroke-width': 0.8, opacity: 0.5 }, s);
-        label(cx, 306, STAGES[j].toUpperCase(), 16, true);
-        label(cx, 328, v[j] == null ? 'dry' : ROLES[v[j]], 17, false);
-        var end = polar(203, FAN[j]);
-        label(end[0], end[1] + 4.5, STAGES[j].toLowerCase(), 13.5, false, 'start');
+        el('path', { d: 'M' + cx + ' ' + (cy(cx) + ww(cx) / 2 + 9) + ' V334', stroke: MUTED, 'stroke-width': 0.8, opacity: 0.5 }, s);
+        label(cx, 354, STAGES[st].toUpperCase(), 16, true);
+        label(cx, 376, v[st] == null ? 'dry' : ROLES[v[st]], 17, false);
       }
-      var hit = el('rect', { x: BOUNDS[j], y: 0, width: (j < 3 ? BOUNDS[j + 1] : X1) - BOUNDS[j], height: H, fill: 'transparent' }, s);
-      el('title', {}, hit).textContent = STAGES[j] + ': ' + roleOf(v[j]);
+      var hit = el('rect', { x: BOUNDS[j], y: cy(CENTERS[j]) - 60, width: (j < 2 ? BOUNDS[j + 1] : X1) - BOUNDS[j], height: 120, fill: 'transparent', 'clip-path': 'url(#' + id + 'c)' }, s);
+      el('title', {}, hit).textContent = STAGES[st] + ': ' + roleOf(v[st]);
     }
     if (full) {
-      el('path', { d: 'M' + REPORT_X + ' ' + (MID + 96) + ' V286', stroke: MUTED, 'stroke-width': 0.8, opacity: 0.5 }, s);
-      label(REPORT_X, 306, 'REPORT', 16, true);
-      label(REPORT_X, 328, 'all four, side by side', 17, false);
+      tribs.forEach(function (t) {
+        var at = TRIB[t.i].label;
+        label(at[0], at[1], STAGES[t.i].toUpperCase(), 16, true, 'end');
+        label(at[0], at[1] + 21, ROLES[v[t.i]], 17, false, 'end');
+      });
+      fan.forEach(function (a, k) { var end = polar(203, a); label(end[0], end[1] + 4.5, STAGES[chan[k]].toLowerCase(), 13.5, false, 'start'); });
+      el('path', { d: 'M' + REPORT_X + ' ' + (MID + 96) + ' V334', stroke: MUTED, 'stroke-width': 0.8, opacity: 0.5 }, s);
+      label(REPORT_X, 354, 'REPORT', 16, true);
+      label(REPORT_X, 376, 'every stream, side by side', 17, false);
     }
     return s;
   }
@@ -186,9 +234,9 @@
 
   function ticks() {
     var tk = document.createElement('div'); tk.className = 'dl-ticks';
-    STAGES.concat(['Report']).forEach(function (st, i) {
+    MAIN.map(function (i) { return STAGES[i]; }).concat(['Report']).forEach(function (st, i) {
       var sp = document.createElement('span');
-      sp.style.left = ((i < 4 ? CENTERS[i] : REPORT_X) / 1000 * 100) + '%';
+      sp.style.left = ((i < 3 ? [185, 425, 672][i] : REPORT_X) / 1000 * 100) + '%';
       sp.textContent = st; tk.appendChild(sp);
     });
     return tk;
@@ -219,16 +267,13 @@
   }
 
   function init() {
-    document.querySelectorAll('[data-river]').forEach(function (n) {
-      var full = n.hasAttribute('data-full');
-      n.appendChild(river(parse(n.dataset.river), full));
-      if (!full) n.appendChild(ticks());
-    });
+    document.querySelectorAll('[data-river]').forEach(function (n) { n.appendChild(river(parse(n.dataset.river), n.hasAttribute('data-full'))); });
     document.querySelectorAll('[data-type]').forEach(function (n) { n.textContent = classify(parse(n.dataset.type)); });
     document.querySelectorAll('[data-depth]').forEach(function (n) { n.style.background = DEPTH[+n.dataset.depth]; });
     document.querySelectorAll('[data-legend]').forEach(legend);
     document.querySelectorAll('[data-typology]').forEach(typology);
     document.querySelectorAll('[data-time]').forEach(function (n) { n.appendChild(clock(parse(n.dataset.time), { estimated: n.hasAttribute('data-estimated') })); });
+    document.querySelectorAll('[data-tokens]').forEach(function (n) { n.appendChild(tokens(parse(n.dataset.tokens), { model: n.dataset.model || '', estimated: n.hasAttribute('data-estimated') })); });
   }
 
   // ---- Time: who spent how long ----
@@ -302,6 +347,31 @@
     return box;
   }
 
-  window.Dailight = { river: river, classify: classify, clock: clock, span: span, TYPES: TYPES, STAGES: STAGES, ROLES: ROLES, DEPTH: DEPTH };
+  // ---- Tokens: how much the model read and wrote, and what that would cost at list price ----
+  // tokens([newIn, cacheWrite, cacheRead, out, dollars], { model, estimated }) -> a short table.
+  function big(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'k' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(Math.round(n)); }
+  function money(d) { d = +d || 0; return d >= 100 ? '$' + Math.round(d) : d >= 0.995 ? '$' + d.toFixed(2) : d > 0 ? (d < 0.01 ? 'under 1¢' : Math.round(d * 100) + '¢') : '$0'; }
+  function tokens(v, opts) {
+    opts = opts || {};
+    var fresh = (+v[0] || 0) + (+v[1] || 0), reread = +v[2] || 0, out = +v[3] || 0, cost = v[4];
+    var box = document.createElement('div'); box.className = 'dl-tokens';
+    if (fresh + reread + out < 1) { var none = document.createElement('p'); none.className = 'note'; none.textContent = 'No tokens recorded.'; box.appendChild(none); return box; }
+    function cell(value, name, sub) {
+      var c = document.createElement('div'); c.className = 'dl-stat';
+      var b = document.createElement('b'); b.textContent = value; c.appendChild(b);
+      var s = document.createElement('span'); s.textContent = name; c.appendChild(s);
+      if (sub) { var m = document.createElement('small'); m.textContent = sub; c.appendChild(m); }
+      box.appendChild(c);
+    }
+    cell(big(fresh + reread), 'tokens in', big(fresh) + ' new, ' + big(reread) + ' re-read');
+    cell(big(out), 'tokens out', 'what the model wrote, with its thinking');
+    if (cost != null) cell(money(cost), 'at list price', 'what the API would charge' + (opts.model ? ' for ' + opts.model : ''));
+    var note = document.createElement('p'); note.className = 'note';
+    note.textContent = 'A token is about three-quarters of a word. A model re-reads the whole conversation at every step, which is why far more goes in than comes out.' + (opts.estimated ? ' Counted afterwards from the model\'s own session file.' : '');
+    box.appendChild(note);
+    return box;
+  }
+
+  window.Dailight = { river: river, classify: classify, clock: clock, tokens: tokens, span: span, big: big, money: money, norm: norm, TYPES: TYPES, STAGES: STAGES, MAIN: MAIN, ROLES: ROLES, DEPTH: DEPTH };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -36,9 +36,34 @@ li { margin-bottom: 8px; }
 .note { font-size: 13px; color: var(--muted); }
 
 /* The mark at the top of a post: river, then type and one sentence. */
-.dl-mark { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 10px 0 16px; margin: 14px 0 34px; }
-.dl-mark svg { display: block; width: 100%; height: auto; }
-.dl-line { font-size: 18px; margin: 6px 0 0; }
+.dl-mark { display: flex; align-items: center; gap: 6px 20px; flex-wrap: wrap; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 8px 0; margin: 14px 0 34px; }
+.dl-mark > div:first-child { flex: 0 0 200px; }
+.dl-mark > [data-full] { flex: 1 1 100%; }                 /* a labelled river takes the whole row */
+.dl-mark svg, .dl-wide svg { display: block; width: 100%; height: auto; }
+.dl-line { flex: 1 1 260px; font-size: 16px; line-height: 1.45; margin: 0; }
+.dl-wide { max-width: 720px; margin: 0 auto; }
+
+/* The top of a post: the mark, then a dropdown for readers who want to dig. */
+.dl-top { margin: 14px 0 34px; }
+.dl-top .dl-mark { margin: 0; }
+.dl-dig { border-bottom: 1px solid var(--rule); }
+.dl-dig summary { cursor: pointer; list-style: none; padding: 8px 0; font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.dl-dig summary::-webkit-details-marker { display: none; }
+.dl-dig summary::before { content: "▸"; display: inline-block; width: 16px; color: var(--deep); }
+.dl-dig[open] summary::before { content: "▾"; }
+.dl-dig summary b { color: var(--deep); font-weight: 600; }
+.dl-dig summary:hover b { text-decoration: underline; }
+.dl-dig .dl-record { margin: 4px 0 18px; }
+.dl-record h3 { font-family: var(--sans); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 26px 0 8px; }
+.dl-record .dl-time { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* Tokens: three numbers and a line of explanation. */
+.dl-tokens { display: flex; flex-wrap: wrap; gap: 10px 34px; font-family: var(--sans); }
+.dl-stat { min-width: 120px; }
+.dl-stat b { display: block; font-size: 26px; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.dl-stat span { display: block; font-size: 13px; color: var(--ink); }
+.dl-stat small { display: block; font-size: 12px; color: var(--muted); }
+.dl-tokens .note { flex: 1 1 100%; margin: 4px 0 0; font-size: 12px; line-height: 1.4; }
 .dl-line b { font-weight: 600; }
 .dl-line i { color: #3a3a36; }
 
@@ -72,6 +97,7 @@ dl.facts dd { margin: 0; }
 
 @media (max-width: 640px) {
   h1 { font-size: 36px; }
+  .dl-mark > div:first-child { flex-basis: 160px; }
   .dl-legend { flex-wrap: wrap; }
   .dl-legend .dry { margin: 10px 0 0; flex-basis: 100%; }
   table { font-size: 14px; }

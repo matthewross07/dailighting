@@ -16,10 +16,40 @@
 <div class="masthead"><a class="wordmark" href="../../">D<b>ai</b>lighting</a></div>
 <article>
 <h1>Downside Up - Inverting how we talk about AI in creative work</h1>
-<div class="date">9 December 2026</div>
+<div class="date">9 December 2026 · updated 11 December 2026</div>
+<div class="dl-top">
 <div class="dl-mark">
-  <div data-river="0,3,4,0" data-full></div>
-  <p class="dl-line"><b data-type="0,3,4,0"></b>. <i>I wrote the words and the argument is mine. Claude researched the survey data, wrote the code and drew the sentiment figure to my request.</i> <a href="#record" class="note">How this was made ↓</a></p>
+  <div data-river="0,3,3,4,0"></div>
+  <p class="dl-line"><b data-type="0,3,3,4,0"></b>. <i>I wrote the words and the argument is mine. Claude researched the survey data, wrote the code and drew the sentiment figure to my request.</i></p>
+</div>
+<details class="dl-dig" id="record">
+<summary><b>Excavate</b> how this piece was made</summary>
+<div class="dl-record">
+  <div class="dl-wide" data-river="0,3,3,4,0" data-full></div>
+  <div data-legend></div>
+  <h3>Who did what</h3>
+  <table>
+    <tr><th style="width:13%">Stage</th><th style="width:15%">AI's role</th><th style="width:36%">Human</th><th>AI</th></tr>
+    <tr><td><b>Ideas</b></td><td><span class="dot" data-depth="0"></span>Unseen</td><td>The post's question and argument. Asked for a figure on changing sentiment about AI in creative work.</td><td>None in this session. Read the notes and the post but did not comment on them or change them. Earlier history not known.</td></tr>
+    <tr><td><b>Research</b></td><td><span class="dot" data-depth="3"></span>Co-made</td><td>Knew the survey results on how people feel about AI from an article they had read, and asked Claude to redo that research.</td><td>Redid the research: found the surveys (Pew Research Center, Stack Overflow Developer Survey) and pulled the numbers.</td></tr>
+    <tr><td><b>Code</b></td><td><span class="dot" data-depth="3"></span>Co-made</td><td>None by hand. Not known whether the author has read or run it.</td><td>Wrote all three scripts (287 lines): one fetches the source pages, one extracts their text, one draws the figure. Ran them.</td></tr>
+    <tr><td><b>Visuals</b></td><td><span class="dot" data-depth="4"></span>Made</td><td>Asked for the figure, its subject and its style. Did not rework it. Chose a second visual to embed from their own site; who made that one is not known.</td><td>Chose the sources (Pew Research Center, Stack Overflow Developer Survey), picked the numbers, designed the four panels, wrote the headline, panel titles and caption, and rendered the image.</td></tr>
+    <tr><td><b>Words</b></td><td><span class="dot" data-depth="0"></span>Unseen</td><td>Wrote the post (about 1,100 words). Made every prose change by hand.</td><td>Added one line of iframe markup at the end of the post to embed the visual, at the author's request. Changed no prose. Drafted a figure caption in chat; not known whether it was used in the post.</td></tr>
+  </table>
+  <h3>Time</h3>
+  <div class="dl-time" data-time="1389.7,100,314,2959.3" data-full data-estimated></div>
+  <h3>Tokens</h3>
+  <div data-tokens="391,160099,1045836,30623,3.98" data-model="Claude Fable 5.2 and 1 smaller model" data-estimated></div>
+  <h3>Review</h3>
+  <dl class="facts">
+    <dt>Model</dt><dd>Claude Fable 5.2 (claude-fable-5-2), running in the Dailight writing app.</dd>
+    <dt>Human review</dt><dd>The author wrote the post themselves. Not known whether they have looked at the finished figure, checked its numbers against the sources, or read or run the code. The log shows only that they asked where the figure was.</dd>
+    <dt>AI review</dt><dd>Claude checked the figure's numbers against the Pew and Stack Overflow pages it downloaded, and looked at the rendered image three times while revising it. This was Claude checking its own work; no second model or fresh session reviewed it. Claude could not check whether the embedded visual renders in the post.</dd>
+    <dt>Sessions</dt><dd>One day, 9 December 2026, 18:00 to 22:40 UTC, with three requests to Claude. Measured by the app: author 23 min writing and 2 min prompting, Claude 5 min working. Time before 18:38 UTC is estimated from the log.</dd>
+    <dt>Basis</dt><dd>Drafted by Claude from the Dailight app's activity log and file-change tracking. Read and confirmed by the author.</dd>
+  </dl>
+</div>
+</details>
 </div>
 <p data-l="1-1">My social scientists friends have this great thing they put in some of their papers, I think it's called a positionality statement. It's a way to convey who you are, what you came into your research thinking, your relationship to the subjects etc... so since this is my first dailight piece (more on what that means later), here's my positionality statement:</p>
 <p data-l="3-3">I'm a 39 year old associate professor at Colorado State University where I teach courses on water quality, data science and more. I started research in environmental sciences in ~2008 or so at CU Boulder where I did my undergrad. Like many in my field, I studied ecology because I liked being outside, I liked nature, and, critically, I liked the other people who wanted to study this stuff. After a brief stint in France, I moved to North Carolina to do my PhD at Duke University. There I did a ton of field work, as I expected, but, unexpectedly I found a lovely hack to fast-track my career. It turned out I liked coding, specifically big data science and data vis, and it turned out many of my colleagues didn't like coding or saw it as a bit of drudgery to do along the way of them working to discover how the world works. I was the opposite, I could easily get stuck in code for days forgetting why I started, but just wanting to solve more puzzles, make more visuals, distill bigger data into approachable figures, etc...</p>
@@ -31,24 +61,6 @@
 <p data-l="15-15">Finally, why daylighting? as the title of this app/project? In watershed science there is this concept that in historic city design, when water was flowing on the surface through a city, we would pipe it underneath, hiding the fact that the city was in fact built upon a complex hydroscape. These choices made it so we could build roads, buildings, etc... without rivers in the way, but it also causes problems. Rainwater moves much faster over urban concrete than through a meadow, and faster through a pipe than in a stream, so there is a movement now to &quot;daylight&quot; these ancient, buried streams, exposing what has always been underneath. I propose something similar for how we use AI, we have the chance to start this process from the very beginning with disclosure and transparency in mind right as AI is taking over our workflows, let's not be like old cities and hide from a complex, changing, dynamic thing let's make it clear what we are doing.</p>
 <p data-l="17-17">I think the river symbol explains itself, when writing a creative project like this it can include: ideas, code, figures, words and the whole project itself, and each of those can be generated with or without AI, but it should be clear throughout, and this platform (e.g. an app running only on my computer right now) is the only place I know where this is possible.</p>
 <figure data-l="19-19" class="embed"><iframe src="https://matthewross07.github.io/VisualOrchestra/demos/river-daylighting/" title="Taking the lid off: river daylighting" height="720" loading="lazy" allowfullscreen></iframe><figcaption>Taking the lid off: river daylighting</figcaption></figure>
-<h2 id="record">How this was made</h2>
-<div class="dl-record">
-  <table>
-    <tr><th style="width:13%">Stage</th><th style="width:15%">AI's role</th><th style="width:36%">Human</th><th>AI</th></tr>
-    <tr><td><b>Ideas</b></td><td><span class="dot" data-depth="0"></span>Unseen</td><td>The post's question and argument. Asked for a figure on changing sentiment about AI in creative work.</td><td>None in this session. Read the notes and the post but did not comment on them or change them. Earlier history not known.</td></tr>
-    <tr><td><b>Code</b></td><td><span class="dot" data-depth="3"></span>Co-made</td><td>None by hand. Not known whether the author has read or run it.</td><td>Wrote all three scripts (287 lines): one fetches the source pages, one extracts their text, one draws the figure. Ran them.</td></tr>
-    <tr><td><b>Figures</b></td><td><span class="dot" data-depth="4"></span>Made</td><td>Asked for the figure, its subject and its style. Did not rework it. Chose a second visual to embed from their own site; who made that one is not known.</td><td>Chose the sources (Pew Research Center, Stack Overflow Developer Survey), picked the numbers, designed the four panels, wrote the headline, panel titles and caption, and rendered the image.</td></tr>
-    <tr><td><b>Words</b></td><td><span class="dot" data-depth="0"></span>Unseen</td><td>Wrote the post (about 1,100 words). Made every prose change by hand.</td><td>Added one line of iframe markup at the end of the post to embed the visual, at the author's request. Changed no prose. Drafted a figure caption in chat; not known whether it was used in the post.</td></tr>
-  </table>
-  <div class="dl-time" data-time="1389.7,100,314,2872.3" data-full data-estimated></div>
-  <dl class="facts">
-    <dt>Model</dt><dd>Claude Fable 5.2 (claude-fable-5-2), running in the Dailight writing app.</dd>
-    <dt>Human review</dt><dd>The author wrote the post themselves. Not known whether they have looked at the finished figure, checked its numbers against the sources, or read or run the code. The log shows only that they asked where the figure was.</dd>
-    <dt>AI review</dt><dd>Claude checked the figure's numbers against the Pew and Stack Overflow pages it downloaded, and looked at the rendered image three times while revising it. This was Claude checking its own work; no second model or fresh session reviewed it. Claude could not check whether the embedded visual renders in the post.</dd>
-    <dt>Sessions</dt><dd>One day, 9 December 2026, 18:00 to 22:40 UTC, with three requests to Claude. Measured by the app: author 23 min writing and 2 min prompting, Claude 5 min working. Time before 18:38 UTC is estimated from the log.</dd>
-    <dt>Basis</dt><dd>Drafted by Claude from the Dailight app's activity log and file-change tracking. Read and confirmed by the author.</dd>
-  </dl>
-</div>
 </article>
 </main>
 <script src="../../assets/dailight.js"></script>
